@@ -24,7 +24,12 @@ let state = {
     liked: false,
     lyric: [
         {
-            words: [{ startTime: 1000, endTime: 4000, word: "First mock lyric line" }],
+            words: [
+                { startTime: 1000, endTime: 1600, word: "First " },
+                { startTime: 1600, endTime: 2200, word: "mock " },
+                { startTime: 2200, endTime: 3000, word: "lyric " },
+                { startTime: 3000, endTime: 4000, word: "line" },
+            ],
             translatedLyric: "第一句模拟歌词",
             romanLyric: "",
             startTime: 1000,
@@ -33,7 +38,11 @@ let state = {
             isDuet: false,
         },
         {
-            words: [{ startTime: 4000, endTime: 8000, word: "Second mock lyric line" }],
+            words: [
+                { startTime: 4000, endTime: 5000, word: "Second " },
+                { startTime: 5000, endTime: 6200, word: "mock " },
+                { startTime: 6200, endTime: 8000, word: "lyric line" },
+            ],
             translatedLyric: "第二句模拟歌词",
             romanLyric: "",
             startTime: 4000,
@@ -88,7 +97,7 @@ const server = http.createServer((req, res) => {
         return sendJson(res, 200, {
             trackId: state.track.id,
             lyric: state.lyric,
-            source: { source: "online", platform: "mock", wordTimed: false },
+            source: { source: "online", format: "ttml", platform: "mock", wordTimed: true },
             lyricOffsetMs: state.lyricOffsetMs,
         });
     }

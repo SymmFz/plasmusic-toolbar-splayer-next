@@ -300,6 +300,7 @@ Item {
                 }
                 lines: splayerLyrics.lines
                 currentIndex: splayerLyrics.currentIndex
+                currentPositionMs: splayerLyrics.currentPositionMs
                 hasTimedLines: splayerLyrics.hasTimedLines
                 showTranslation: plasmoid.configuration.lyricsShowTranslation
                 clickToSeek: plasmoid.configuration.lyricsClickToSeek

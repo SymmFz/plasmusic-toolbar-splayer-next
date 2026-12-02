@@ -10,7 +10,7 @@ const rawSource = fs.readFileSync(logicPath, "utf8");
 const runnableSource = rawSource.replace(/^\s*\.pragma\s+library\s*/m, "");
 
 const Logic = new Function(
-    runnableSource + "\nreturn { isSPlayerIdentity, buildBaseUrl, isValidNowPlayingPayload, normalizeLines, pickActiveIndex, computePanelTexts, computeSeekTargetMs };"
+    runnableSource + "\nreturn { isSPlayerIdentity, buildBaseUrl, isValidNowPlayingPayload, wordProgress, normalizeLines, wrapWordsIntoRows, pickActiveIndex, computePanelTexts, computeSeekTargetMs };"
 )();
 
 test("isSPlayerIdentity matches SPlayer-Next case-insensitively and rejects others", () => {
@@ -34,30 +34,101 @@ test("isValidNowPlayingPayload validates SPlayer-Next snapshot shape", () => {
     assert.equal(Logic.isValidNowPlayingPayload(null), false);
 });
 
-test("normalizeLines filters isBG, joins words, trims, removes blank lines, preserves isDuet", () => {
-    const { lines, hasTimedLines } = Logic.normalizeLines([
-        { words: [{ word: "Hel", startTime: 1000, endTime: 1200 }, { word: "lo", startTime: 1200, endTime: 1500 }], translatedLyric: " 你好 ", startTime: 1000, endTime: 1500, isBG: false, isDuet: false },
+test("wordProgress computes word sweep progress across boundaries", () => {
+    const word = { word: "Hello", startTime: 1000, endTime: 1500 };
+    assert.equal(Logic.wordProgress(word, 900), 0);
+    assert.equal(Logic.wordProgress(word, 1000), 0);
+    assert.equal(Logic.wordProgress(word, 1250), 0.5);
+    assert.equal(Logic.wordProgress(word, 1500), 1);
+    assert.equal(Logic.wordProgress(word, 2000), 1);
+
+    const zeroDur = { word: " ", startTime: 1200, endTime: 1200 };
+    assert.equal(Logic.wordProgress(zeroDur, 1199), 0);
+    assert.equal(Logic.wordProgress(zeroDur, 1200), 0);
+    assert.equal(Logic.wordProgress(zeroDur, 1201), 1);
+});
+
+test("normalizeLines filters isBG, preserves word timing for TTML, and detects LRC fallback", () => {
+    const { lines, hasTimedLines, hasWordTimedLines } = Logic.normalizeLines([
+        {
+            words: [
+                { word: "  Hel", startTime: 1000, endTime: 1200 },
+                { word: "lo", startTime: 1200, endTime: 1500 },
+                { word: " ", startTime: 0, endTime: 0 },
+                { word: "world  ", startTime: 1500, endTime: 1900 },
+            ],
+            translatedLyric: " 你好世界 ",
+            startTime: 1000,
+            endTime: 1900,
+            isBG: false,
+            isDuet: false,
+        },
         { words: [{ word: "(ooh)" }], translatedLyric: "", startTime: 1200, endTime: 1500, isBG: true, isDuet: false },
         { words: [{ word: "   " }], translatedLyric: "", startTime: 1800, endTime: 2000, isBG: false, isDuet: false },
-        { words: [{ word: "World" }], translatedLyric: "世界", startTime: 2000, endTime: 2800, isBG: false, isDuet: true },
-    ]);
+        { words: [{ word: "Plain LRC" }], translatedLyric: "逐行", startTime: 2000, endTime: 2800, isBG: false, isDuet: true },
+    ], { format: "ttml", wordTimed: true });
 
     assert.equal(hasTimedLines, true);
+    assert.equal(hasWordTimedLines, true);
     assert.equal(lines.length, 2);
     assert.deepEqual(lines[0], {
-        text: "Hello",
-        translatedLyric: "你好",
+        text: "Hello world",
+        translatedLyric: "你好世界",
         startTime: 1000,
-        endTime: 1500,
+        endTime: 1900,
         isDuet: false,
+        wordTimed: true,
+        words: [
+            { word: "Hel", startTime: 1000, endTime: 1200 },
+            { word: "lo", startTime: 1200, endTime: 1500 },
+            { word: " ", startTime: 1500, endTime: 1500 },
+            { word: "world", startTime: 1500, endTime: 1900 },
+        ],
     });
     assert.deepEqual(lines[1], {
-        text: "World",
-        translatedLyric: "世界",
+        text: "Plain LRC",
+        translatedLyric: "逐行",
         startTime: 2000,
         endTime: 2800,
         isDuet: true,
+        wordTimed: false,
+        words: [],
     });
+
+    // Respects source.wordTimed === false
+    const lrcOverride = Logic.normalizeLines([
+        {
+            words: [
+                { word: "A", startTime: 1000, endTime: 1200 },
+                { word: "B", startTime: 1200, endTime: 1400 },
+            ],
+            startTime: 1000,
+            endTime: 1400,
+        },
+    ], { format: "lrc", wordTimed: false });
+    assert.equal(lrcOverride.hasWordTimedLines, false);
+    assert.equal(lrcOverride.lines[0].wordTimed, false);
+    assert.deepEqual(lrcOverride.lines[0].words, []);
+});
+
+test("wrapWordsIntoRows wraps cleanly and trims boundary spaces", () => {
+    const words = [
+        { word: "One", startTime: 0, endTime: 500 },
+        { word: " ", startTime: 500, endTime: 500 },
+        { word: "Two", startTime: 500, endTime: 1000 },
+        { word: " ", startTime: 1000, endTime: 1000 },
+        { word: "Three", startTime: 1000, endTime: 1500 },
+    ];
+    const measure = (txt) => txt.length * 10;
+
+    const single = Logic.wrapWordsIntoRows(words, 200, measure);
+    assert.equal(single.length, 1);
+    assert.equal(single[0].map((w) => w.word).join(""), "One Two Three");
+
+    const wrapped = Logic.wrapWordsIntoRows(words, 80, measure);
+    assert.equal(wrapped.length, 2);
+    assert.equal(wrapped[0].map((w) => w.word).join(""), "One Two");
+    assert.equal(wrapped[1].map((w) => w.word).join(""), "Three");
 });
 
 test("normalizeLines sorts out-of-order lines stably and detects untimed lyrics", () => {
@@ -66,6 +137,7 @@ test("normalizeLines sorts out-of-order lines stably and detects untimed lyrics"
         { words: [{ word: "Line 2" }], translatedLyric: "", startTime: 0, endTime: 0, isBG: false },
     ]);
     assert.equal(untimed.hasTimedLines, false);
+    assert.equal(untimed.hasWordTimedLines, false);
     assert.equal(untimed.lines.length, 2);
 
     const outOfOrder = Logic.normalizeLines([
@@ -90,7 +162,7 @@ test("pickActiveIndex handles intro, boundaries, duplicate timestamps, last line
     assert.equal(Logic.pickActiveIndex(lines, 500, true), -1);
     assert.equal(Logic.pickActiveIndex(lines, 1000, true), 0);
     assert.equal(Logic.pickActiveIndex(lines, 1999, true), 0);
-    assert.equal(Logic.pickActiveIndex(lines, 2000, true), 2); // last duplicate match
+    assert.equal(Logic.pickActiveIndex(lines, 2000, true), 2);
     assert.equal(Logic.pickActiveIndex(lines, 99999, true), 3);
     assert.equal(Logic.pickActiveIndex(lines, 2500, false), -1);
     assert.equal(Logic.pickActiveIndex([], 2500, true), -1);
@@ -125,7 +197,6 @@ test("computePanelTexts handles single-line, translation, next-line fallback, ve
         { primary: "Final line", secondary: "" }
     );
 
-    // Vertical panel forces single-line
     assert.deepEqual(
         Logic.computePanelTexts(lines, 0, { doubleLine: true, showTranslation: true, horizontal: false }),
         { primary: "First line", secondary: "" }

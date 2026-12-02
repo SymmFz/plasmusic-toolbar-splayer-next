@@ -23,8 +23,15 @@ QtObject {
     readonly property bool loadingLyrics: _loadingLyrics
     readonly property var lines: _lines
     readonly property bool hasTimedLines: _hasTimedLines
+    readonly property bool hasWordTimedLines: _hasWordTimedLines
+    readonly property double currentPositionMs: _currentPositionMs
     readonly property int currentIndex: _currentIndex
     readonly property int lyricOffsetMs: _lyricOffsetMs
+    readonly property var currentLineWords: (_currentIndex >= 0
+                                             && _currentIndex < _lines.length
+                                             && _lines[_currentIndex].wordTimed)
+                                            ? _lines[_currentIndex].words
+                                            : []
 
     readonly property var _panelTexts: Logic.computePanelTexts(_lines, _currentIndex, {
         doubleLine: root.panelDoubleLine,
@@ -49,6 +56,8 @@ QtObject {
     property bool _loadingLyrics: false
     property var _lines: []
     property bool _hasTimedLines: false
+    property bool _hasWordTimedLines: false
+    property double _currentPositionMs: 0
     property int _currentIndex: -1
     property int _lyricOffsetMs: 0
     property bool _playing: false
@@ -86,7 +95,7 @@ QtObject {
     }
 
     readonly property Timer _tickTimer: Timer {
-        interval: 100
+        interval: root._hasWordTimedLines ? 33 : 100
         repeat: true
         running: root.active
                  && root._hasTimedLines
@@ -242,6 +251,8 @@ QtObject {
     function _resetLyricCache() {
         _lines = [];
         _hasTimedLines = false;
+        _hasWordTimedLines = false;
+        _currentPositionMs = 0;
         _currentIndex = -1;
         _loadingLyrics = false;
         _loadedTrackId = "";
@@ -284,6 +295,9 @@ QtObject {
 
     function _updateCurrentIndex() {
         if (!_connected || !_hasTimedLines || _playState === "stopped" || _playState === "idle" || _lines.length === 0) {
+            if (_currentPositionMs !== 0) {
+                _currentPositionMs = 0;
+            }
             if (_currentIndex !== -1) {
                 _currentIndex = -1;
             }
@@ -295,6 +309,9 @@ QtObject {
             estimatedPos += Math.max(0, Date.now() - _anchorClockMs) * _speed;
         }
         var effectiveMs = estimatedPos + _lyricOffsetMs;
+        if (_currentPositionMs !== effectiveMs) {
+            _currentPositionMs = effectiveMs;
+        }
         var idx = Logic.pickActiveIndex(_lines, effectiveMs, _hasTimedLines);
         if (idx !== _currentIndex) {
             _currentIndex = idx;
@@ -448,6 +465,8 @@ QtObject {
         if (!trackId || !lyricAvailable || lyricLineCount <= 0) {
             _lines = [];
             _hasTimedLines = false;
+            _hasWordTimedLines = false;
+            _currentPositionMs = 0;
             _currentIndex = -1;
             _loadingLyrics = false;
             _loadedTrackId = trackId;
@@ -523,9 +542,10 @@ QtObject {
                 root._lyricOffsetMs = Math.trunc(data.lyricOffsetMs);
             }
 
-            var normalized = Logic.normalizeLines(data.lyric);
+            var normalized = Logic.normalizeLines(data.lyric, data.source);
             root._lines = normalized.lines;
             root._hasTimedLines = normalized.hasTimedLines;
+            root._hasWordTimedLines = normalized.hasWordTimedLines;
             root._updateCurrentIndex();
         };
 

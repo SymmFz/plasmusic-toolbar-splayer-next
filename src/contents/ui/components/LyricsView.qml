@@ -4,12 +4,14 @@ import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
+import "splayerLyricsLogic.js" as Logic
 
 Item {
     id: root
 
     property var lines: []
     property int currentIndex: -1
+    property double currentPositionMs: 0
     property bool hasTimedLines: false
     property bool showTranslation: true
     property bool clickToSeek: true
@@ -29,6 +31,13 @@ Item {
     readonly property int _translationPx: Math.max(9, Math.round(_primaryPx * 0.85))
 
     property bool _userScrolling: false
+
+    FontMetrics {
+        id: activeMetrics
+        font.family: root.textFont.family
+        font.pixelSize: root._primaryPx + 2
+        font.weight: Font.Bold
+    }
 
     readonly property Timer _resumeFollowTimer: Timer {
         interval: 4000
@@ -209,6 +218,12 @@ Item {
 
                 readonly property bool isActive: root.hasTimedLines && index === root.currentIndex
                 readonly property bool canSeekRow: root.clickToSeek && root.hasTimedLines
+                readonly property bool useWordSweep: rowItem.isActive
+                                                     && rowItem.modelData !== null
+                                                     && rowItem.modelData !== undefined
+                                                     && Boolean(rowItem.modelData.wordTimed)
+                                                     && Array.isArray(rowItem.modelData.words)
+                                                     && rowItem.modelData.words.length > 0
 
                 width: listView.width
                 height: rowColumn.implicitHeight + 10
@@ -236,6 +251,7 @@ Item {
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
+                        visible: !rowItem.useWordSweep
                         text: rowItem.modelData ? rowItem.modelData.text : ""
                         textFormat: Text.PlainText
                         wrapMode: Text.WordWrap
@@ -249,6 +265,77 @@ Item {
                         opacity: !root.hasTimedLines ? 0.90 : (rowItem.isActive ? 0.98 : 0.48)
                         Behavior on opacity {
                             NumberAnimation { duration: 220 }
+                        }
+                    }
+
+                    Column {
+                        id: wordSweepColumn
+                        Layout.fillWidth: true
+                        visible: rowItem.useWordSweep
+                        spacing: 2
+
+                        readonly property var wrappedRows: rowItem.useWordSweep
+                            ? Logic.wrapWordsIntoRows(
+                                rowItem.modelData.words,
+                                Math.max(40, rowColumn.width - 4),
+                                function (txt) { return activeMetrics.advanceWidth(txt); }
+                              )
+                            : []
+
+                        Repeater {
+                            model: wordSweepColumn.wrappedRows
+
+                            Row {
+                                id: visualRow
+                                required property var modelData
+                                anchors.horizontalCenter: (rowItem.modelData && rowItem.modelData.isDuet) ? undefined : parent.horizontalCenter
+                                anchors.right: (rowItem.modelData && rowItem.modelData.isDuet) ? parent.right : undefined
+                                spacing: 0
+
+                                Repeater {
+                                    model: visualRow.modelData
+
+                                    Item {
+                                        id: wordItem
+                                        required property var modelData
+                                        readonly property real progress: Logic.wordProgress(wordItem.modelData, root.currentPositionMs)
+
+                                        width: baseWord.implicitWidth
+                                        height: baseWord.implicitHeight
+
+                                        Item {
+                                            anchors.fill: parent
+                                            y: wordItem.progress > 0 ? (-1.5 * wordItem.progress) : 0
+
+                                            PlasmaComponents3.Label {
+                                                id: baseWord
+                                                text: wordItem.modelData ? wordItem.modelData.word : ""
+                                                textFormat: Text.PlainText
+                                                font: activeMetrics.font
+                                                color: root.inactiveColor
+                                                opacity: 0.42
+                                            }
+
+                                            Item {
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                height: parent.height
+                                                width: Math.ceil(baseWord.implicitWidth * wordItem.progress)
+                                                clip: true
+                                                visible: width > 0
+
+                                                PlasmaComponents3.Label {
+                                                    text: baseWord.text
+                                                    textFormat: Text.PlainText
+                                                    font: activeMetrics.font
+                                                    color: root.activeColor
+                                                    opacity: 0.98
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 

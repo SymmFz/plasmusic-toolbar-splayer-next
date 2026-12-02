@@ -263,6 +263,8 @@ Item {
                     scrollingEnabled: plasmoid.configuration.textScrollingEnabled
                     primaryText: splayerLyrics.currentPrimaryText
                     secondaryText: splayerLyrics.currentSecondaryText
+                    primaryWords: splayerLyrics.currentLineWords
+                    positionMs: splayerLyrics.currentPositionMs
                     opacity: player.playbackStatus === Mpris.PlaybackStatus.Playing ? 1.0 : 0.75
                 }
             }

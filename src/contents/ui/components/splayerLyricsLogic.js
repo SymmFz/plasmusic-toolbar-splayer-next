@@ -33,11 +33,22 @@ function isValidNowPlayingPayload(data) {
     );
 }
 
-function normalizeLines(rawLines) {
+function wordProgress(word, positionMs) {
+    if (!word || !Number.isFinite(positionMs) || positionMs <= word.startTime) {
+        return 0;
+    }
+    if (word.endTime <= word.startTime || positionMs >= word.endTime) {
+        return 1;
+    }
+    return (positionMs - word.startTime) / (word.endTime - word.startTime);
+}
+
+function normalizeLines(rawLines, source) {
     if (!Array.isArray(rawLines)) {
-        return { lines: [], hasTimedLines: false };
+        return { lines: [], hasTimedLines: false, hasWordTimedLines: false };
     }
 
+    var sourceWordTimed = !(source && typeof source === "object" && source.wordTimed === false);
     var result = [];
     var needsSort = false;
     var prevStart = -Infinity;
@@ -48,32 +59,86 @@ function normalizeLines(rawLines) {
             continue;
         }
 
-        var text = "";
-        if (Array.isArray(item.words)) {
-            var parts = [];
-            for (var j = 0; j < item.words.length; j++) {
-                var w = item.words[j];
-                if (w && w.word !== undefined && w.word !== null) {
-                    parts.push(String(w.word));
-                }
-            }
-            text = parts.join("");
-        } else if (typeof item.text === "string") {
-            text = item.text;
-        }
-
-        text = text.trim();
-        if (text.length === 0) {
-            continue;
-        }
-
-        var translated = typeof item.translatedLyric === "string" ? item.translatedLyric.trim() : "";
         var startTime = (typeof item.startTime === "number" && Number.isFinite(item.startTime))
             ? item.startTime
             : 0;
         var endTime = (typeof item.endTime === "number" && Number.isFinite(item.endTime))
             ? item.endTime
             : 0;
+
+        var rawWords = [];
+        var text = "";
+
+        if (Array.isArray(item.words)) {
+            for (var j = 0; j < item.words.length; j++) {
+                var w = item.words[j];
+                if (!w || w.word === undefined || w.word === null) {
+                    continue;
+                }
+                var wordText = String(w.word);
+                if (wordText.length === 0) {
+                    continue;
+                }
+                var wStart = (typeof w.startTime === "number" && Number.isFinite(w.startTime))
+                    ? w.startTime
+                    : startTime;
+                var wEnd = (typeof w.endTime === "number" && Number.isFinite(w.endTime))
+                    ? w.endTime
+                    : endTime;
+                rawWords.push({
+                    word: wordText,
+                    startTime: wStart,
+                    endTime: wEnd
+                });
+            }
+
+            // Trim leading/trailing whitespace-only tokens and edge spaces so joined text === words.join("")
+            while (rawWords.length > 0 && rawWords[0].word.trim().length === 0) {
+                rawWords.shift();
+            }
+            while (rawWords.length > 0 && rawWords[rawWords.length - 1].word.trim().length === 0) {
+                rawWords.pop();
+            }
+            if (rawWords.length > 0) {
+                rawWords[0].word = rawWords[0].word.replace(/^\s+/, "");
+                rawWords[rawWords.length - 1].word = rawWords[rawWords.length - 1].word.replace(/\s+$/, "");
+            }
+
+            var parts = [];
+            for (var t = 0; t < rawWords.length; t++) {
+                if (t > 0 && rawWords[t].word.trim().length === 0 && rawWords[t].startTime === 0 && rawWords[t].endTime === 0) {
+                    rawWords[t].startTime = rawWords[t - 1].endTime;
+                    rawWords[t].endTime = rawWords[t - 1].endTime;
+                }
+                parts.push(rawWords[t].word);
+            }
+            text = parts.join("");
+        } else if (typeof item.text === "string") {
+            text = item.text.trim();
+        }
+
+        if (text.length === 0) {
+            continue;
+        }
+
+        var hasWordDuration = false;
+        var firstWordStart = rawWords.length > 0 ? rawWords[0].startTime : 0;
+        var hasDistinctStarts = false;
+        for (var m = 0; m < rawWords.length; m++) {
+            if (rawWords[m].endTime > rawWords[m].startTime) {
+                hasWordDuration = true;
+            }
+            if (rawWords[m].startTime !== firstWordStart) {
+                hasDistinctStarts = true;
+            }
+        }
+
+        var lineWordTimed = sourceWordTimed
+            && rawWords.length > 1
+            && hasWordDuration
+            && (hasDistinctStarts || rawWords[0].endTime < endTime);
+
+        var translated = typeof item.translatedLyric === "string" ? item.translatedLyric.trim() : "";
 
         if (startTime < prevStart) {
             needsSort = true;
@@ -86,6 +151,8 @@ function normalizeLines(rawLines) {
             startTime: startTime,
             endTime: endTime,
             isDuet: Boolean(item.isDuet),
+            wordTimed: lineWordTimed,
+            words: lineWordTimed ? rawWords : [],
             _order: result.length
         });
     }
@@ -100,17 +167,85 @@ function normalizeLines(rawLines) {
     }
 
     var hasTimedLines = false;
+    var hasWordTimedLines = false;
     for (var k = 0; k < result.length; k++) {
         delete result[k]._order;
         if (result[k].startTime > 0 || result[k].endTime > result[k].startTime) {
             hasTimedLines = true;
         }
+        if (result[k].wordTimed) {
+            hasWordTimedLines = true;
+        }
     }
 
     return {
         lines: result,
-        hasTimedLines: hasTimedLines
+        hasTimedLines: hasTimedLines,
+        hasWordTimedLines: hasWordTimedLines
     };
+}
+
+function wrapWordsIntoRows(words, maxWidth, measureWidth) {
+    if (!Array.isArray(words) || words.length === 0) {
+        return [];
+    }
+    if (!Number.isFinite(maxWidth) || maxWidth <= 0 || typeof measureWidth !== "function") {
+        return [words];
+    }
+
+    var rows = [];
+    var currentRow = [];
+    var currentWidth = 0;
+
+    function trimTrailingSpaceTokens(row) {
+        while (row.length > 0 && row[row.length - 1].word.trim().length === 0) {
+            row.pop();
+        }
+        if (row.length > 0 && /\s+$/.test(row[row.length - 1].word)) {
+            var last = row[row.length - 1];
+            row[row.length - 1] = {
+                word: last.word.replace(/\s+$/, ""),
+                startTime: last.startTime,
+                endTime: last.endTime
+            };
+        }
+    }
+
+    for (var i = 0; i < words.length; i++) {
+        var token = words[i];
+        if (!token || typeof token.word !== "string") {
+            continue;
+        }
+
+        if (currentRow.length === 0 && token.word.trim().length === 0) {
+            continue;
+        }
+
+        var wWidth = Math.max(0, Number(measureWidth(token.word)) || 0);
+        if (currentRow.length > 0 && currentWidth + wWidth > maxWidth) {
+            trimTrailingSpaceTokens(currentRow);
+            if (currentRow.length > 0) {
+                rows.push(currentRow);
+            }
+            currentRow = [];
+            currentWidth = 0;
+            if (token.word.trim().length === 0) {
+                continue;
+            }
+        }
+
+        currentRow.push(token);
+        currentWidth += wWidth;
+    }
+
+    if (currentRow.length > 0) {
+        trimTrailingSpaceTokens(currentRow);
+        if (currentRow.length > 0) {
+            rows.push(currentRow);
+        }
+    }
+
+    return rows;
 }
 
 function pickActiveIndex(lines, positionMs, hasTimedLines) {

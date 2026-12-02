@@ -3,12 +3,15 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.kirigami as Kirigami
+import "splayerLyricsLogic.js" as Logic
 
 Item {
     id: root
 
     property string primaryText: ""
     property string secondaryText: ""
+    property var primaryWords: []
+    property double positionMs: 0
     property font textFont: Kirigami.Theme.defaultFont
     property color textColor: Kirigami.Theme.textColor
     property int textAlignment: Qt.AlignLeft
@@ -53,10 +56,13 @@ Item {
         id: lineBox
 
         property string text: ""
+        property var words: []
+        property double positionMs: 0
         property font lineFont: root._primaryFont
         property color lineColor: root.textColor
         property real lineOpacity: 1.0
 
+        readonly property bool hasWords: Array.isArray(words) && words.length > 0
         readonly property real contentImplicitWidth: label.implicitWidth
         readonly property bool overflow: lineBox.width > 0 && label.implicitWidth > lineBox.width
         readonly property real overflowDistance: Math.max(0, label.implicitWidth - lineBox.width)
@@ -65,8 +71,32 @@ Item {
                                              && root.playing
                                              && overflow
                                              && overflowDistance > 2
+                                             && !hasWords
+
+        FontMetrics {
+            id: lineMetrics
+            font: lineBox.lineFont
+        }
+
+        readonly property real highlightWidth: {
+            if (!hasWords) {
+                return 0;
+            }
+            var sum = 0;
+            for (var i = 0; i < words.length; i++) {
+                var w = words[i];
+                var p = Logic.wordProgress(w, lineBox.positionMs);
+                if (p > 0) {
+                    sum += lineMetrics.advanceWidth(w.word) * p;
+                }
+            }
+            return Math.min(label.implicitWidth, Math.max(0, sum));
+        }
 
         readonly property real targetRestX: {
+            if (hasWords && overflow) {
+                return -Math.max(0, Math.min(overflowDistance, highlightWidth - lineBox.width * 0.6));
+            }
             if (overflow || lineBox.width <= 0) {
                 return 0;
             }
@@ -95,6 +125,7 @@ Item {
         Component.onCompleted: resetScroll()
         onTextChanged: resetScroll()
         onWidthChanged: resetScroll()
+        onHasWordsChanged: resetScroll()
         onShouldScrollChanged: resetScroll()
         onTargetRestXChanged: {
             if (!scrollAnim.running) {
@@ -107,8 +138,25 @@ Item {
             text: lineBox.text
             font: lineBox.lineFont
             color: lineBox.lineColor
-            opacity: lineBox.lineOpacity
+            opacity: lineBox.hasWords ? (lineBox.lineOpacity * 0.45) : lineBox.lineOpacity
             textFormat: Text.PlainText
+        }
+
+        Item {
+            x: label.x
+            y: label.y
+            width: lineBox.highlightWidth
+            height: lineBox.height
+            clip: true
+            visible: lineBox.hasWords && width > 0
+
+            PlasmaComponents3.Label {
+                text: lineBox.text
+                font: lineBox.lineFont
+                color: lineBox.lineColor
+                opacity: lineBox.lineOpacity
+                textFormat: Text.PlainText
+            }
         }
 
         SequentialAnimation {
@@ -145,6 +193,8 @@ Item {
             id: primaryLine
             visible: root.primaryText.length > 0
             text: root.primaryText
+            words: root.primaryWords
+            positionMs: root.positionMs
             lineFont: root._primaryFont
             lineColor: root.textColor
             lineOpacity: 1.0
