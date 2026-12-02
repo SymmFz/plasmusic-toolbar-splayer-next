@@ -17,7 +17,7 @@ KCM.SimpleKCM {
     property alias cfg_panelLyricsShowNextLine: panelLyricsShowNextLine.checked
     property alias cfg_fullViewLyricsEnabled: fullViewLyricsEnabled.checked
     property alias cfg_lyricsShowTranslation: lyricsShowTranslation.checked
-    property alias cfg_fullViewLyricsHeight: fullViewLyricsHeight.value
+    property alias cfg_fullViewLyricsDefaultOpen: fullViewLyricsDefaultOpen.checked
     property alias cfg_lyricsClickToSeek: lyricsClickToSeek.checked
 
     property bool cfg_splayerLyricsEnabledDefault: true
@@ -28,7 +28,7 @@ KCM.SimpleKCM {
     property bool cfg_panelLyricsShowNextLineDefault: false
     property bool cfg_fullViewLyricsEnabledDefault: true
     property bool cfg_lyricsShowTranslationDefault: true
-    property int cfg_fullViewLyricsHeightDefault: 180
+    property bool cfg_fullViewLyricsDefaultOpenDefault: true
     property bool cfg_lyricsClickToSeekDefault: true
 
     property bool _alive: true
@@ -226,14 +226,10 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Show translated lyrics:")
         }
 
-        SpinBox {
-            id: fullViewLyricsHeight
+        CheckBox {
+            id: fullViewLyricsDefaultOpen
             enabled: splayerLyricsEnabled.checked && fullViewLyricsEnabled.checked
-            from: 96
-            to: 600
-            stepSize: 10
-            editable: true
-            Kirigami.FormData.label: i18n("Lyrics area height (px):")
+            Kirigami.FormData.label: i18n("Open full view in lyrics mode:")
         }
 
         CheckBox {

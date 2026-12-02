@@ -214,8 +214,8 @@
         <entry name="lyricsShowTranslation" type="Bool">
             <default>true</default>
         </entry>
-        <entry name="fullViewLyricsHeight" type="Int">
-            <default>180</default>
+        <entry name="fullViewLyricsDefaultOpen" type="Bool">
+            <default>true</default>
         </entry>
         <entry name="lyricsClickToSeek" type="Bool">
             <default>true</default>

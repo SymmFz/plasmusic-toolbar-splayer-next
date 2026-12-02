@@ -1,6 +1,7 @@
 import "./components"
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents3
@@ -38,13 +39,11 @@ Item {
     property int albumCoverRadius: plasmoid.configuration.fullAlbumCoverRadius
 
     // [SPlayer Lyrics]
-    readonly property bool fullLyricsShown: plasmoid.configuration.splayerLyricsEnabled
-                                            && plasmoid.configuration.fullViewLyricsEnabled
-                                            && splayerLyrics.isSPlayerActive
-    readonly property int fullLyricsPreferredHeight: plasmoid.configuration.fullViewLyricsHeight
-    readonly property int fullLyricsMinHeight: Math.min(96, fullLyricsPreferredHeight)
-    readonly property real _bgRefHeight: Math.max(1, column.height - (lyricsView.visible ? lyricsView.height : 0))
-    readonly property real _bgRatio: _bgRefHeight / Math.max(1, column.height)
+    readonly property bool fullLyricsAvailable: plasmoid.configuration.splayerLyricsEnabled
+                                                && plasmoid.configuration.fullViewLyricsEnabled
+                                                && splayerLyrics.isSPlayerActive
+    property bool lyricsMode: plasmoid.configuration.fullViewLyricsDefaultOpen
+    readonly property bool lyricsOpen: fullLyricsAvailable && lyricsMode
 
     // Override min width if visible content (e.g. playback controls) needs more space
     readonly property int contentMinWidth: row.visible ? row.implicitWidth + 40 : 0
@@ -55,8 +54,8 @@ Item {
     // [SPlayer Lyrics] Drive popup width by maximumWidth so fullViewMaxWidth takes effect
     Layout.preferredWidth: Math.max(effectiveMinWidth, maximumWidth)
     Layout.preferredHeight: column.implicitHeight
-    Layout.minimumHeight: fullLyricsShown ? Math.max(0, column.implicitHeight - fullLyricsPreferredHeight + fullLyricsMinHeight) : column.implicitHeight
-    Layout.maximumHeight: (fullLyricsShown && widget.formFactor === PlasmaCore.Types.Planar) ? Kirigami.Units.gridUnit * 60 : column.implicitHeight
+    Layout.minimumHeight: column.implicitHeight
+    Layout.maximumHeight: column.implicitHeight
 
     // Store the original theme colors (root keeps default Kirigami.Theme.inherit: true)
     readonly property color _originalTextColor: Kirigami.Theme.textColor
@@ -73,7 +72,7 @@ Item {
             id: albumArtFull
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
-            height: root._bgRefHeight * 0.7
+            height: parent.height * 0.7
             width: parent.width
             fillMode: Image.PreserveAspectCrop
             placeholderSource: albumPlaceholder
@@ -110,14 +109,41 @@ Item {
 			}
         }
 
+        // [SPlayer Lyrics] Smooth blur + tinted scrim over background cover when lyrics are open
+        MultiEffect {
+            anchors.fill: albumArtFull
+            source: albumArtFull
+            visible: opacity > 0
+            opacity: root.lyricsOpen ? 1.0 : 0.0
+            blurEnabled: true
+            blur: 0.72
+            blurMax: 40
+            autoPaddingEnabled: false
+            Behavior on opacity {
+                NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.InOutQuad }
+            }
+        }
+
+        Rectangle {
+            anchors.fill: albumArtFull
+            color: imageColors.bgColor
+            opacity: root.lyricsOpen ? 0.58 : 0.0
+            radius: (root.fullAlbumCoverRounded && root.albumCoverRadius > 0) ? root.albumCoverRadius : 0
+            bottomLeftRadius: 0
+            bottomRightRadius: 0
+            Behavior on opacity {
+                NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.InOutQuad }
+            }
+        }
+
         LinearGradient {
             id: mask
             anchors.fill: parent
             gradient: Gradient {
                 GradientStop { position: 0; color: headerbar.visible ? imageColors.bgColor : "transparent" }   // Adjust top gradient when the player selector is visible
-                GradientStop { position: 0.11 * root._bgRatio; color: "transparent" }
-                GradientStop { position: (headerbar.visible ? 0.5 : 0.4) * root._bgRatio; color: "transparent" }
-                GradientStop { position: 0.7 * root._bgRatio; color: imageColors.bgColor }
+                GradientStop { position: 0.11; color: "transparent" }
+                GradientStop { position: headerbar.visible ? 0.5 : 0.4; color: "transparent" }
+                GradientStop { position: 0.7; color: imageColors.bgColor }
                 GradientStop { position: 1; color: imageColors.bgColor }
             }
         }
@@ -186,26 +212,33 @@ Item {
 
         Rectangle {
             id: thumbnailContainer
-            visible: thumbnailVisible
+            visible: thumbnailVisible || root.lyricsOpen
             Layout.fillWidth: true
             Layout.margins: 10
             // Use the actual image aspect ratio, fallback to square if not loaded yet
             readonly property real imageRatio: albumArtNormal.implicitWidth > 0 && albumArtNormal.implicitHeight > 0
                 ? albumArtNormal.implicitWidth / albumArtNormal.implicitHeight
                 : 1.0
-            Layout.preferredHeight: thumbnailVisible ? width / imageRatio : 0
+            Layout.preferredHeight: {
+                if (thumbnailVisible) {
+                    const baseHeight = width / imageRatio;
+                    return root.lyricsOpen ? Math.max(baseHeight, Math.min(width, 220)) : baseHeight;
+                }
+                return root.lyricsOpen ? Math.max(200, Math.min(width, 260)) : 0;
+            }
             color: 'transparent'
 
             PlasmaComponents3.ToolTip {
                 id: raisePlayerTooltip
                 anchors.centerIn: parent
                 text: player.canRaise ? i18n("Bring player to the front") : i18n("This player can't be raised")
-                visible: !plasmoid.configuration.hideCanBeRaisedTooltip && coverMouseArea.containsMouse
+                visible: !root.lyricsOpen && !plasmoid.configuration.hideCanBeRaisedTooltip && coverMouseArea.containsMouse
             }
 
             MouseArea {
                 id: coverMouseArea
                 anchors.fill: parent
+                enabled: !root.lyricsOpen
                 cursorShape: player.canRaise ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: {
                     if (player.canRaise) player.raise()
@@ -214,10 +247,14 @@ Item {
             }
 
             ImageWithPlaceholder {
-                visible: !albumCoverBackground
+                visible: !albumCoverBackground && thumbnailVisible
                 id: albumArtNormal
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectFit
+                opacity: root.lyricsOpen ? 0.16 : 1.0
+                Behavior on opacity {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.InOutQuad }
+                }
 
                 placeholderSource: albumPlaceholder
                 imageSource: player.artUrl
@@ -233,6 +270,87 @@ Item {
 						}
 					}
 				}
+            }
+
+            // [SPlayer Lyrics] Subtle card backdrop when album cover background is off
+            Rectangle {
+                anchors.fill: parent
+                visible: !(root.albumCoverBackground && root.thumbnailVisible) && opacity > 0
+                radius: (root.fullAlbumCoverRounded && root.albumCoverRadius > 0) ? root.albumCoverRadius : 6
+                color: Kirigami.Theme.backgroundColor
+                opacity: root.lyricsOpen ? 0.72 : 0.0
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+                Behavior on opacity {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.InOutQuad }
+                }
+            }
+
+            // [SPlayer Lyrics] Cross-faded synced lyrics in place of album cover
+            LyricsView {
+                id: lyricsView
+                anchors.fill: parent
+                z: 5
+                visible: opacity > 0
+                opacity: root.lyricsOpen ? 1.0 : 0.0
+                Behavior on opacity {
+                    NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.InOutQuad }
+                }
+                lines: splayerLyrics.lines
+                currentIndex: splayerLyrics.currentIndex
+                hasTimedLines: splayerLyrics.hasTimedLines
+                showTranslation: plasmoid.configuration.lyricsShowTranslation
+                clickToSeek: plasmoid.configuration.lyricsClickToSeek
+                textFont: baseFont
+                activeColor: (albumCoverBackground && thumbnailVisible) ? imageColors.contrastColor : Kirigami.Theme.textColor
+                inactiveColor: (albumCoverBackground && thumbnailVisible) ? imageColors.contrastColor : Kirigami.Theme.textColor
+                loadingLyrics: splayerLyrics.loadingLyrics
+                connected: splayerLyrics.connected
+                onSeekRequested: (index) => splayerLyrics.seekToLine(index)
+            }
+
+            // [SPlayer Lyrics] Floating toggle pill between cover and lyrics
+            Rectangle {
+                id: lyricsToggleButton
+                visible: root.fullLyricsAvailable
+                z: 10
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 8
+                width: 30
+                height: 30
+                radius: 15
+                scale: lyricsToggleMouse.pressed ? 0.92 : 1.0
+                color: (albumCoverBackground && thumbnailVisible)
+                    ? Qt.rgba(imageColors.bgColor.r, imageColors.bgColor.g, imageColors.bgColor.b, lyricsToggleMouse.containsMouse ? 0.85 : 0.62)
+                    : Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, lyricsToggleMouse.containsMouse ? 0.92 : 0.72)
+                border.width: 1
+                border.color: (albumCoverBackground && thumbnailVisible)
+                    ? Qt.rgba(imageColors.contrastColor.r, imageColors.contrastColor.g, imageColors.contrastColor.b, 0.24)
+                    : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.18)
+
+                Behavior on scale { NumberAnimation { duration: 100 } }
+
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    source: root.lyricsOpen ? "media-album-cover-symbolic" : "view-media-lyrics-symbolic"
+                    isMask: true
+                    color: (albumCoverBackground && thumbnailVisible) ? imageColors.contrastColor : Kirigami.Theme.textColor
+                }
+
+                MouseArea {
+                    id: lyricsToggleMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.lyricsMode = !root.lyricsMode
+                }
+
+                PlasmaComponents3.ToolTip.visible: lyricsToggleMouse.containsMouse
+                PlasmaComponents3.ToolTip.delay: Kirigami.Units.toolTipDelay
+                PlasmaComponents3.ToolTip.text: root.lyricsOpen ? i18n("Show album cover") : i18n("Show lyrics")
             }
         }
 
@@ -386,29 +504,6 @@ Item {
 
             }
 
-        }
-
-        // [SPlayer Lyrics]
-        LyricsView {
-            id: lyricsView
-            visible: root.fullLyricsShown
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            Layout.fillHeight: true
-            Layout.preferredHeight: visible ? root.fullLyricsPreferredHeight : 0
-            Layout.minimumHeight: visible ? root.fullLyricsMinHeight : 0
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10
-            Layout.bottomMargin: 8
-            lines: splayerLyrics.lines
-            currentIndex: splayerLyrics.currentIndex
-            hasTimedLines: splayerLyrics.hasTimedLines
-            showTranslation: plasmoid.configuration.lyricsShowTranslation
-            clickToSeek: plasmoid.configuration.lyricsClickToSeek
-            textFont: baseFont
-            loadingLyrics: splayerLyrics.loadingLyrics
-            connected: splayerLyrics.connected
-            onSeekRequested: (index) => splayerLyrics.seekToLine(index)
         }
 
     }

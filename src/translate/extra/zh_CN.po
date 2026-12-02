@@ -74,8 +74,14 @@ msgstr "在完整视图显示同步歌词："
 msgid "Show translated lyrics:"
 msgstr "显示翻译歌词："
 
-msgid "Lyrics area height (px):"
-msgstr "歌词区域高度 (px)："
+msgid "Open full view in lyrics mode:"
+msgstr "完整视图默认显示歌词："
+
+msgid "Show album cover"
+msgstr "显示专辑封面"
+
+msgid "Show lyrics"
+msgstr "显示歌词"
 
 msgid "Click lyric line to seek:"
 msgstr "点击歌词行跳转进度："
