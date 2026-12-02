@@ -39,9 +39,11 @@ Item {
     property int albumCoverRadius: plasmoid.configuration.fullAlbumCoverRadius
 
     // [SPlayer Lyrics]
+    readonly property bool hasLyricsData: Array.isArray(splayerLyrics.lines) && splayerLyrics.lines.length > 0
     readonly property bool fullLyricsAvailable: plasmoid.configuration.splayerLyricsEnabled
                                                 && plasmoid.configuration.fullViewLyricsEnabled
                                                 && splayerLyrics.isSPlayerActive
+                                                && hasLyricsData
     property bool lyricsMode: plasmoid.configuration.fullViewLyricsDefaultOpen
     readonly property bool lyricsOpen: fullLyricsAvailable && lyricsMode
 
