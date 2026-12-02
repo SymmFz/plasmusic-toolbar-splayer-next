@@ -1,140 +1,63 @@
-> 基于 [ccatterina/plasmusic-toolbar](https://github.com/ccatterina/plasmusic-toolbar) 的 Fork，为 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 增加同步歌词显示（独立 ID `plasmusic-toolbar-splayer-lyrics`，可与原版共存）。
->
-> - **面板歌词** — 面板内显示单/双行同步歌词及译文，无歌词或切到其他播放器时自动回退歌名与歌手。
-> - **完整视图歌词** — 弹窗与桌面小部件支持多行滚动歌词、译文显示和点击跳转进度。
-> - **开箱即用** — 直连 SPlayer-Next 内置外部 HTTP API（默认 `127.0.0.1:14558`），无需额外插件或后台服务。
->
-> 使用前在 SPlayer-Next 开启 **设置 → 服务 → 外部 API**，运行 `bash scripts/install.sh` 安装（`bash scripts/uninstall.sh` 卸载）。
+# PlasMusic Toolbar (SPlayer Lyrics)
 
----
+基于 [ccatterina/plasmusic-toolbar](https://github.com/ccatterina/plasmusic-toolbar) 的 KDE Plasma 6 媒体控制栏 Fork，保留原有的 MPRIS2 播放控制与面板/弹窗自定义选项，并加入 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 同步歌词支持。
 
-<div align="center">
+插件使用独立 ID `plasmusic-toolbar-splayer-lyrics`，可与原版共存，不会覆盖原有配置。
 
-# PlasMusic Toolbar
+## 新增功能
 
-[![Store version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fapi.opendesktop.org%2Focs%2Fv1%2Fcontent%2Fdata%2F2128143&query=%2Focs%2Fdata%2Fcontent%2Fversion%2Ftext()&color=1f425f&labelColor=2d333b&logo=kde&label=KDE%20Store)](https://store.kde.org/p/2128143)
+- **面板歌词**：在面板显示单/双行同步歌词、译文与逐字高亮，无歌词或切到其他播放器时自动回退歌名与歌手。
+- **完整视图歌词**：弹窗与桌面小部件支持滚动歌词、译文、逐字高亮和点击跳进度，右上角可切回封面。
+- **直连本地 API**：读取 SPlayer-Next 外部 HTTP API（默认 `127.0.0.1:14558`），可在 **SPlayer Lyrics** 设置页配置并测试连接。
 
+## 使用前提
 
-PlasMusic Toolbar is a KDE Plasma widget that shows the current playback information and provides basic playback controls.
+- KDE Plasma `6.0.4` 或更高版本
+- 在 SPlayer-Next 中开启：**设置 → 服务 → 外部 API → 允许外部控制**
 
-</div>
+## 安装与卸载
 
-## 🧩 Compatibility
+### 使用脚本
 
-- Compatible with KDE Plasma 6.0.4 and newer.
-- Last compatible release for older Plasma 6 versions: [**v3.7.0**](https://github.com/ccatterina/plasmusic-toolbar/tree/v3.7.0)
-- Plasma 5: a Plasma 5 version of the widget is available in the `plasma5` branch: https://github.com/ccatterina/plasmusic-toolbar/tree/plasma5
+安装或更新（系统若安装了 `gettext`，会自动编译翻译文件）：
 
+```sh
+git clone https://github.com/SymmFz/plasmusic-toolbar-splayer-next.git
+cd plasmusic-toolbar-splayer-next
+bash scripts/install.sh
+```
 
-## ✨ Features
+卸载：
 
-- **🎵 Now Playing** — Title, artist and album art shown right in the KDE panel.
-- **⏯️ Playback Controls** — Play, pause, skip and go back without leaving the panel.
-- **📸 Full View** — Popup with album art, full playback controls (shuffle, repeat included), volume and seek bar.
-- **🔀 Preferred Source** — Choose which media player the widget should follow.
-- **🖥️ Flexible Layout** — Works in horizontal and vertical panels, and as a desktop widget.
-- **🎨 Deep Customization** — Icon, album cover, fonts, panel visibility of icon/text/controls, scrolling text behavior, and more.
+```sh
+bash scripts/uninstall.sh
+```
 
-All media info (title, artist, cover art url, playback state) is read from your media player via **[MPRIS2](https://specifications.freedesktop.org/mpris-spec/latest/)**. The same interface is used to send playback and other commands back to the player.
+如果更新后 Plasma 仍加载旧版 QML 缓存，可重启 Plasma 桌面：
 
+```sh
+systemctl --user restart plasma-plasmashell.service
+```
 
-## 📦 Installation
+### 手动安装
 
-### KDE store
+```sh
+# 安装
+kpackagetool6 --type Plasma/Applet -i ./src
 
-You can install the widget directly from the kde store:
+# 更新
+kpackagetool6 --type Plasma/Applet -u ./src
 
-- https://store.kde.org/p/2128143
+# 卸载
+kpackagetool6 --type Plasma/Applet -r plasmusic-toolbar-splayer-lyrics
+```
 
+## 开发与翻译
 
-### Manual
-1. Clone the repository:
-    ```sh
-    git clone https://github.com/ccatterina/plasmusic-toolbar.git /tmp/plasmusic-toolbar
-    ```
+- 对比上游改动：`bash scripts/upstream-diff.sh`
+- 编译翻译：`bash bin/i18n compile`（详见 [TRANSLATIONS.md](TRANSLATIONS.md)）
+- 调试与开发说明见 [CONTRIBUTING.md](CONTRIBUTING.md)
 
-2. Install the widget:
+## 开源协议
 
-    ```sh
-    kpackagetool6 -i /tmp/plasmusic-toolbar/src/ --type Plasma/Applet
-    ```
-
-3. Upgrading the widget:
-
-    ```sh
-    kpackagetool6 -u /tmp/plasmusic-toolbar/src/ --type Plasma/Applet
-    ```
-
-4. Removing the widget:
-
-    ```sh
-    kpackagetool6 -r plasmusic-toolbar --type Plasma/Applet
-    ```
-
-
-### Unofficial packages
-
-#### AUR package
-
-⚠️ **Unofficial package** — Use at your own risk.
-
-**Maintainer**: [@D3SOX](https://www.github.com/D3SOX)
-
-For those using an Arch-based distribution, an AUR package is available:
- - https://aur.archlinux.org/packages/plasma6-applets-plasmusic-toolbar
-
-
-#### Nix package
-
-⚠️ **Unofficial package** — Use at your own risk.
-
-**Maintainer**: [@HeitorAugustoLN](https://github.com/HeitorAugustoLN)
-
-For those using NixOS or the nix package manager, a Nix package is available in nixpkgs.
-
-To install the widget use one of these methods:
-
-- NixOS
-
-  ```nix
-  environment.systemPackages = with pkgs; [
-    plasmusic-toolbar
-  ];
-  ```
-
-- [Home-manager](https://github.com/nix-community/home-manager)
-
-  ```nix
-  home.packages = with pkgs; [
-    plasmusic-toolbar
-  ];
-  ```
-
-- [Plasma-manager](https://github.com/nix-community/plasma-manager): If the widget gets added to a panel it will automatically be installed
-
-- Other distros using nix package manager
-
-  ```
-  # without flakes:
-  nix-env -iA nixpkgs.plasmusic-toolbar
-  # with flakes:
-  nix profile install nixpkgs#plasmusic-toolbar
-  ```
-
-
-## 🌍 Translations
-
-Want to help translate PlasMusic Toolbar into your language? See [TRANSLATIONS.md](TRANSLATIONS.md) for instructions.
-
-## 🖼️ Screenshots
-
-<p align="center">
-  <img src="./screenshots/screenshot_dark.png" width="25%"/>
-  <img src="./screenshots/screenshot_light.png" width="25%"/>
-  <br>
-  <img src="./screenshots/screenshot_colors_1.png" width="25%" />
-  <img src="./screenshots/screenshot_colors_2.png" width="25%" />
-  <br>
-  <img src="./screenshots/screenshot_vertical_1.png" width="25%" />
-  <img src="./screenshots/screenshot_vertical_2.png" width="25%" />
-</p>
+沿用上游项目的 [GPL-3.0](LICENSE) 协议。

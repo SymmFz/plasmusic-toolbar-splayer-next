@@ -27,4 +27,4 @@ else
 fi
 
 echo "✅ Done! If Plasma 6 caches the previous QML files, reload Plasma or log out/in:"
-echo "   nohup plasmashell --replace >/dev/null 2>&1 & disown"
+echo "   systemctl --user restart plasma-plasmashell.service"
