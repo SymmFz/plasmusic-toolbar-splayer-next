@@ -1,0 +1,87 @@
+# Extra Simplified Chinese translations for SPlayer Lyrics additions.
+msgid ""
+msgstr ""
+"Project-Id-Version: plasmusic-toolbar-splayer-lyrics\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "SPlayer Lyrics"
+msgstr "SPlayer 歌词"
+
+msgid "Loading lyrics…"
+msgstr "正在加载歌词…"
+
+msgid "No lyrics available"
+msgstr "暂无歌词"
+
+msgid "Waiting for SPlayer-Next External API…"
+msgstr "等待连接 SPlayer-Next 外部 API…"
+
+msgid "SPlayer-Next Connection"
+msgstr "SPlayer-Next 连接"
+
+msgid "Enable SPlayer-Next lyrics:"
+msgstr "启用 SPlayer-Next 歌词："
+
+msgid "API host:"
+msgstr "API 主机："
+
+msgid "API port:"
+msgstr "API 端口："
+
+msgid "Test Connection"
+msgstr "测试连接"
+
+msgid "Testing…"
+msgstr "正在测试…"
+
+msgid "Connected: %1 %2"
+msgstr "已连接：%1 %2"
+
+msgid "External API is disabled in SPlayer-Next (HTTP 403). Enable Settings → Services → External API → Allow external control."
+msgstr "SPlayer-Next 中已禁用外部 API（HTTP 403）。请前往「设置 → 服务 → 外部 API」开启允许外部控制。"
+
+msgid "Could not reach SPlayer-Next (%1). Make sure SPlayer-Next is running and Settings → Services → External API → Allow external control is enabled (default port 14558)."
+msgstr "无法连接到 SPlayer-Next（%1）。请确认 SPlayer-Next 正在运行，且已在「设置 → 服务 → 外部 API」开启允许外部控制（默认端口 14558）。"
+
+msgid "Unexpected response (HTTP %1)."
+msgstr "收到异常响应（HTTP %1）。"
+
+msgid "Timeout"
+msgstr "超时"
+
+msgid "Connection refused / unreachable"
+msgstr "连接被拒绝或不可达"
+
+msgid "Show lyrics in panel:"
+msgstr "在面板中显示歌词："
+
+msgid "Panel lyrics width (px):"
+msgstr "面板歌词宽度 (px)："
+
+msgid "Fixed panel lyrics width prevents taskbar jitter when lyric line length changes."
+msgstr "固定面板歌词宽度可避免歌词长度变化时引起任务栏抖动。"
+
+msgid "Two-line display:"
+msgstr "双行显示："
+
+msgid "Show next line when no translation:"
+msgstr "无翻译时显示下一句："
+
+msgid "Full View / Desktop Widget"
+msgstr "完整视图 / 桌面小部件"
+
+msgid "Show synced lyrics in full view:"
+msgstr "在完整视图显示同步歌词："
+
+msgid "Show translated lyrics:"
+msgstr "显示翻译歌词："
+
+msgid "Lyrics area height (px):"
+msgstr "歌词区域高度 (px)："
+
+msgid "Click lyric line to seek:"
+msgstr "点击歌词行跳转进度："
