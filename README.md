@@ -1,3 +1,13 @@
+> 基于 [ccatterina/plasmusic-toolbar](https://github.com/ccatterina/plasmusic-toolbar) 的 Fork，为 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 增加同步歌词显示（独立 ID `plasmusic-toolbar-splayer-lyrics`，可与原版共存）。
+>
+> - **面板歌词** — 面板内显示单/双行同步歌词及译文，无歌词或切到其他播放器时自动回退歌名与歌手。
+> - **完整视图歌词** — 弹窗与桌面小部件支持多行滚动歌词、译文显示和点击跳转进度。
+> - **开箱即用** — 直连 SPlayer-Next 内置外部 HTTP API（默认 `127.0.0.1:14558`），无需额外插件或后台服务。
+>
+> 使用前在 SPlayer-Next 开启 **设置 → 服务 → 外部 API**，运行 `bash scripts/install.sh` 安装（`bash scripts/uninstall.sh` 卸载）。
+
+---
+
 <div align="center">
 
 # PlasMusic Toolbar
