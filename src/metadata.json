@@ -8,8 +8,8 @@
             }
         ],
         "Description": "Show currently playing song information, playback controls, and synced SPlayer-Next lyrics",
-        "BugReportUrl": "https://github.com/ccatterina/plasmusic-toolbar/issues",
-        "Website": "https://github.com/ccatterina/plasmusic-toolbar",
+        "BugReportUrl": "https://github.com/SymmFz/plasmusic-toolbar-splayer-next/issues",
+        "Website": "https://github.com/SymmFz/plasmusic-toolbar-splayer-next",
         "Icon": "view-media-track",
         "Id": "plasmusic-toolbar-splayer-lyrics",
         "License": "GPL3",

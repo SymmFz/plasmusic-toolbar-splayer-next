@@ -15,8 +15,8 @@
 ### 2. Clone the the repository:
 
   ```sh
-  git clone https://github.com/ccatterina/plasmusic-toolbar
-  cd plasmusic-toolbar
+  git clone https://github.com/SymmFz/plasmusic-toolbar-splayer-next.git
+  cd plasmusic-toolbar-splayer-next
   ```
   
 ---
