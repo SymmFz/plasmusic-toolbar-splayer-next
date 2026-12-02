@@ -40,9 +40,13 @@ Item {
     }
 
     readonly property Timer _resumeFollowTimer: Timer {
-        interval: 4000
+        interval: 5000
         repeat: false
         onTriggered: {
+            if (listView.dragging || listView.flicking || vbar.pressed) {
+                root._resumeFollowTimer.restart();
+                return;
+            }
             root._userScrolling = false;
             root._scrollToIndex(root.currentIndex, false);
         }
@@ -63,8 +67,13 @@ Item {
         _resumeFollowTimer.restart();
     }
 
+    function _resumeAutoFollowNow() {
+        _resumeFollowTimer.stop();
+        _userScrolling = false;
+    }
+
     function _scrollToIndex(idx, immediate) {
-        if (!root.visible || !root._hasLines || !root.hasTimedLines) {
+        if (!root.visible || !root._hasLines || !root.hasTimedLines || root._userScrolling) {
             return;
         }
         if (idx < 0 || idx >= listView.count) {
@@ -107,8 +116,7 @@ Item {
 
     onVisibleChanged: {
         if (visible) {
-            _userScrolling = false;
-            _resumeFollowTimer.stop();
+            _resumeAutoFollowNow();
             if (currentIndex >= 0) {
                 _scrollToIndex(currentIndex, true);
             }
@@ -184,14 +192,23 @@ Item {
             onDraggingChanged: {
                 if (dragging) {
                     root._pauseAutoFollow();
+                } else if (root._userScrolling) {
+                    root._resumeFollowTimer.restart();
                 }
             }
             onFlickStarted: root._pauseAutoFollow()
+            onFlickingChanged: {
+                if (!flicking && root._userScrolling) {
+                    root._resumeFollowTimer.restart();
+                }
+            }
 
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: function (wheel) {
-                    wheel.accepted = false;
+            Kirigami.WheelHandler {
+                id: wheelHandler
+                target: listView
+                verticalStepSize: Application.styleHints.wheelScrollLines * 20
+                horizontalStepSize: Application.styleHints.wheelScrollLines * 20
+                onWheel: function () {
                     root._pauseAutoFollow();
                 }
             }
@@ -199,13 +216,20 @@ Item {
             PlasmaComponents3.ScrollBar.vertical: PlasmaComponents3.ScrollBar {
                 id: vbar
                 policy: PlasmaComponents3.ScrollBar.AsNeeded
-                readonly property bool _showBar: root._userScrolling && (listView.moving || vbar.pressed || vbar.hovered)
+                readonly property bool _showBar: root._userScrolling && (listView.moving || vbar.active || vbar.pressed || vbar.hovered)
                 opacity: _showBar ? 0.55 : 0.0
                 visible: opacity > 0
                 Behavior on opacity {
                     NumberAnimation { duration: 180 }
                 }
                 onPressedChanged: {
+                    if (pressed) {
+                        root._pauseAutoFollow();
+                    } else if (root._userScrolling) {
+                        root._resumeFollowTimer.restart();
+                    }
+                }
+                onPositionChanged: {
                     if (pressed) {
                         root._pauseAutoFollow();
                     }
@@ -403,7 +427,12 @@ Item {
                     cursorShape: rowItem.canSeekRow ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
                         if (rowItem.canSeekRow) {
+                            var sameIndex = rowItem.index === root.currentIndex;
+                            root._resumeAutoFollowNow();
                             root.seekRequested(rowItem.index);
+                            if (sameIndex) {
+                                root._scrollToIndex(rowItem.index, false);
+                            }
                         }
                     }
                 }
