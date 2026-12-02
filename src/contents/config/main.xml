@@ -189,5 +189,39 @@
         <entry name="showPlayerSelector" type="Bool">
             <default>false</default>
         </entry>
+        <!-- SPlayer Lyrics -->
+        <entry name="splayerLyricsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="splayerApiHost" type="String">
+            <default>127.0.0.1</default>
+        </entry>
+        <entry name="splayerApiPort" type="Int">
+            <default>14558</default>
+        </entry>
+        <entry name="panelLyricsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="panelLyricsWidth" type="Int">
+            <default>280</default>
+        </entry>
+        <entry name="panelLyricsDoubleLine" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="panelLyricsShowNextLine" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="fullViewLyricsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="lyricsShowTranslation" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="fullViewLyricsHeight" type="Int">
+            <default>180</default>
+        </entry>
+        <entry name="lyricsClickToSeek" type="Bool">
+            <default>true</default>
+        </entry>
     </group>
 </kcfg>

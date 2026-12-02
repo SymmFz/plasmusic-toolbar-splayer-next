@@ -37,6 +37,15 @@ Item {
     property bool fullAlbumCoverRounded: plasmoid.configuration.fullAlbumCoverRounded
     property int albumCoverRadius: plasmoid.configuration.fullAlbumCoverRadius
 
+    // [SPlayer Lyrics]
+    readonly property bool fullLyricsShown: plasmoid.configuration.splayerLyricsEnabled
+                                            && plasmoid.configuration.fullViewLyricsEnabled
+                                            && splayerLyrics.isSPlayerActive
+    readonly property int fullLyricsPreferredHeight: plasmoid.configuration.fullViewLyricsHeight
+    readonly property int fullLyricsMinHeight: Math.min(96, fullLyricsPreferredHeight)
+    readonly property real _bgRefHeight: Math.max(1, column.height - (lyricsView.visible ? lyricsView.height : 0))
+    readonly property real _bgRatio: _bgRefHeight / Math.max(1, column.height)
+
     // Override min width if visible content (e.g. playback controls) needs more space
     readonly property int contentMinWidth: row.visible ? row.implicitWidth + 40 : 0
     readonly property int effectiveMinWidth: Math.min(Math.max(configMinWidth, contentMinWidth), maximumWidth)
@@ -45,8 +54,8 @@ Item {
     Layout.maximumWidth: maximumWidth
     Layout.preferredWidth: effectiveMinWidth
     Layout.preferredHeight: column.implicitHeight
-    Layout.minimumHeight: column.implicitHeight
-    Layout.maximumHeight: column.implicitHeight
+    Layout.minimumHeight: fullLyricsShown ? Math.max(0, column.implicitHeight - fullLyricsPreferredHeight + fullLyricsMinHeight) : column.implicitHeight
+    Layout.maximumHeight: (fullLyricsShown && widget.formFactor === PlasmaCore.Types.Planar) ? Kirigami.Units.gridUnit * 60 : column.implicitHeight
 
     // Store the original theme colors (root keeps default Kirigami.Theme.inherit: true)
     readonly property color _originalTextColor: Kirigami.Theme.textColor
@@ -63,7 +72,7 @@ Item {
             id: albumArtFull
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
-            height: parent.height * 0.7
+            height: root._bgRefHeight * 0.7
             width: parent.width
             fillMode: Image.PreserveAspectCrop
             placeholderSource: albumPlaceholder
@@ -105,9 +114,9 @@ Item {
             anchors.fill: parent
             gradient: Gradient {
                 GradientStop { position: 0; color: headerbar.visible ? imageColors.bgColor : "transparent" }   // Adjust top gradient when the player selector is visible
-                GradientStop { position: 0.11; color: "transparent" }
-                GradientStop { position: headerbar.visible ? 0.5 : 0.4; color: "transparent" }
-                GradientStop { position: 0.7; color: imageColors.bgColor }
+                GradientStop { position: 0.11 * root._bgRatio; color: "transparent" }
+                GradientStop { position: (headerbar.visible ? 0.5 : 0.4) * root._bgRatio; color: "transparent" }
+                GradientStop { position: 0.7 * root._bgRatio; color: imageColors.bgColor }
                 GradientStop { position: 1; color: imageColors.bgColor }
             }
         }
@@ -376,6 +385,29 @@ Item {
 
             }
 
+        }
+
+        // [SPlayer Lyrics]
+        LyricsView {
+            id: lyricsView
+            visible: root.fullLyricsShown
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.fillHeight: true
+            Layout.preferredHeight: visible ? root.fullLyricsPreferredHeight : 0
+            Layout.minimumHeight: visible ? root.fullLyricsMinHeight : 0
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            Layout.bottomMargin: 8
+            lines: splayerLyrics.lines
+            currentIndex: splayerLyrics.currentIndex
+            hasTimedLines: splayerLyrics.hasTimedLines
+            showTranslation: plasmoid.configuration.lyricsShowTranslation
+            clickToSeek: plasmoid.configuration.lyricsClickToSeek
+            textFont: baseFont
+            loadingLyrics: splayerLyrics.loadingLyrics
+            connected: splayerLyrics.connected
+            onSeekRequested: (index) => splayerLyrics.seekToLine(index)
         }
 
     }

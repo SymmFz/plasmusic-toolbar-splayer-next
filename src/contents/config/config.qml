@@ -17,4 +17,10 @@ ConfigModel {
         icon: "preferences-system-windows-effect-slidingpopups"
         source: "config/Full.qml"
     }
+    // [SPlayer Lyrics]
+    ConfigCategory {
+        name: i18n("SPlayer Lyrics")
+        icon: "view-media-lyrics"
+        source: "config/Lyrics.qml"
+    }
 }

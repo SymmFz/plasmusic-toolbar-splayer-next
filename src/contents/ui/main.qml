@@ -1,3 +1,4 @@
+import "./components"
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
@@ -52,6 +53,30 @@ PlasmoidItem {
             console.debug(`Player ready changed: ${player.ready} -> plasmoid status changed: ${Plasmoid.status}`)
         }
 
+    }
+
+    // [SPlayer Lyrics]
+    SPlayerLyricsProvider {
+        id: splayerLyrics
+
+        readonly property bool _panelLyricsVisible: plasmoid.configuration.songTextInPanel
+                                                    && plasmoid.configuration.panelLyricsEnabled
+                                                    && widget.formFactor !== PlasmaCore.Types.Planar
+        readonly property bool _fullLyricsVisible: plasmoid.configuration.fullViewLyricsEnabled
+                                                   && (widget.expanded || widget.formFactor === PlasmaCore.Types.Planar)
+
+        enabled: plasmoid.configuration.splayerLyricsEnabled && (_panelLyricsVisible || _fullLyricsVisible)
+        apiHost: plasmoid.configuration.splayerApiHost
+        apiPort: plasmoid.configuration.splayerApiPort
+        playerIdentity: player.identity
+        playerTitle: player.title
+        playerPlaybackStatus: player.playbackStatus
+        panelDoubleLine: plasmoid.configuration.panelLyricsDoubleLine
+        showTranslation: plasmoid.configuration.lyricsShowTranslation
+        showNextLineFallback: plasmoid.configuration.panelLyricsShowNextLine
+        panelHorizontal: widget.formFactor === PlasmaCore.Types.Horizontal
+
+        onSeekCompleted: player.updatePosition()
     }
 
     compactRepresentation: Compact {}

@@ -168,9 +168,13 @@ Item {
             readonly property int fxdWidth: plasmoid.configuration.songTextFixedWidth + 2 * Kirigami.Units.smallSpacing
             readonly property bool useFixedWidth: plasmoid.configuration.useSongTextFixedWidth
             readonly property int length: horizontal ? width : height
+            // [SPlayer Lyrics]
+            readonly property bool showPanelLyrics: plasmoid.configuration.splayerLyricsEnabled
+                                                    && plasmoid.configuration.panelLyricsEnabled
+                                                    && splayerLyrics.hasCurrentLyric
 
-            Layout.preferredWidth: horizontal && useFixedWidth && !fillAvailableSpace ? fxdWidth : -1
-            Layout.preferredHeight: !horizontal && useFixedWidth && !fillAvailableSpace ? fxdWidth : -1
+            Layout.preferredWidth: horizontal && useFixedWidth && !fillAvailableSpace && !showPanelLyrics ? fxdWidth : -1
+            Layout.preferredHeight: !horizontal && useFixedWidth && !fillAvailableSpace && !showPanelLyrics ? fxdWidth : -1
             Layout.fillHeight: horizontal || fillAvailableSpace
             Layout.fillWidth: !horizontal || fillAvailableSpace
             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
@@ -183,14 +187,17 @@ Item {
 
             Item {
                 id: songAndArtistTextColumn
+                // [SPlayer Lyrics]
+                readonly property real activeTextWidth: songGrid.showPanelLyrics ? panelLyricsText.width : songAndArtistText.width
                 Layout.fillHeight: horizontal
                 Layout.fillWidth: !horizontal
-                Layout.preferredHeight: !horizontal ? songAndArtistText.width : null
-                Layout.preferredWidth: horizontal ? songAndArtistText.width : null
+                Layout.preferredHeight: !horizontal ? activeTextWidth : null
+                Layout.preferredWidth: horizontal ? activeTextWidth : null
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
 
                 SongAndArtistText {
                     id: songAndArtistText
+                    visible: !songGrid.showPanelLyrics
 
                     anchors.centerIn: parent
                     Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
@@ -228,6 +235,27 @@ Item {
                     album: player.album
                     textAlignment: songGrid.textAlignment
                     truncateStyle: plasmoid.configuration.compactTruncatedTextStyle
+                    opacity: player.playbackStatus === Mpris.PlaybackStatus.Playing ? 1.0 : 0.75
+                }
+
+                // [SPlayer Lyrics]
+                PanelLyricsText {
+                    id: panelLyricsText
+                    visible: songGrid.showPanelLyrics
+                    anchors.centerIn: parent
+                    rotation: songAndArtistText.rotation
+                    preferredWidth: plasmoid.configuration.panelLyricsWidth
+                    maxWidth: fillAvailableSpace ? songGrid.length : plasmoid.configuration.panelLyricsWidth
+                    fillAvailableSpace: compact.fillAvailableSpace
+                    horizontal: compact.horizontal
+                    availableHeight: compact.widgetThickness
+                    textFont: baseFont
+                    textColor: foregroundColor
+                    textAlignment: songGrid.textAlignment
+                    playing: player.playbackStatus === Mpris.PlaybackStatus.Playing
+                    scrollingEnabled: plasmoid.configuration.textScrollingEnabled
+                    primaryText: splayerLyrics.currentPrimaryText
+                    secondaryText: splayerLyrics.currentSecondaryText
                     opacity: player.playbackStatus === Mpris.PlaybackStatus.Playing ? 1.0 : 0.75
                 }
             }
