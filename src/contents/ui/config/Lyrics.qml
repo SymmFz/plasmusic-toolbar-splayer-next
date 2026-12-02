@@ -13,7 +13,6 @@ KCM.SimpleKCM {
     property alias cfg_splayerApiHost: splayerApiHost.text
     property alias cfg_splayerApiPort: splayerApiPort.value
     property alias cfg_panelLyricsEnabled: panelLyricsEnabled.checked
-    property alias cfg_panelLyricsWidth: panelLyricsWidth.value
     property alias cfg_panelLyricsDoubleLine: panelLyricsDoubleLine.checked
     property alias cfg_panelLyricsShowNextLine: panelLyricsShowNextLine.checked
     property alias cfg_fullViewLyricsEnabled: fullViewLyricsEnabled.checked
@@ -25,7 +24,6 @@ KCM.SimpleKCM {
     property string cfg_splayerApiHostDefault: "127.0.0.1"
     property int cfg_splayerApiPortDefault: 14558
     property bool cfg_panelLyricsEnabledDefault: true
-    property int cfg_panelLyricsWidthDefault: 280
     property bool cfg_panelLyricsDoubleLineDefault: true
     property bool cfg_panelLyricsShowNextLineDefault: false
     property bool cfg_fullViewLyricsEnabledDefault: true
@@ -197,23 +195,6 @@ KCM.SimpleKCM {
             id: panelLyricsEnabled
             enabled: splayerLyricsEnabled.checked
             Kirigami.FormData.label: i18n("Show lyrics in panel:")
-        }
-
-        RowLayout {
-            Kirigami.FormData.label: i18n("Panel lyrics width (px):")
-            enabled: splayerLyricsEnabled.checked && panelLyricsEnabled.checked
-
-            SpinBox {
-                id: panelLyricsWidth
-                from: 120
-                to: 800
-                stepSize: 10
-                editable: true
-            }
-
-            Kirigami.ContextualHelpButton {
-                toolTipText: i18n("Fixed panel lyrics width prevents taskbar jitter when lyric line length changes.")
-            }
         }
 
         CheckBox {

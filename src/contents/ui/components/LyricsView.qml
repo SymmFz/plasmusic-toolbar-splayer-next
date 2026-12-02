@@ -144,6 +144,12 @@ Item {
         PlasmaComponents3.ScrollBar.vertical: PlasmaComponents3.ScrollBar {
             id: vbar
             policy: PlasmaComponents3.ScrollBar.AsNeeded
+            readonly property bool _showBar: root._userScrolling && (listView.moving || vbar.pressed || vbar.hovered)
+            opacity: _showBar ? 0.55 : 0.0
+            visible: opacity > 0
+            Behavior on opacity {
+                NumberAnimation { duration: 180 }
+            }
             onPressedChanged: {
                 if (pressed) {
                     root._pauseAutoFollow();
@@ -159,7 +165,7 @@ Item {
             readonly property bool isActive: root.hasTimedLines && index === root.currentIndex
             readonly property bool canSeekRow: root.clickToSeek && root.hasTimedLines
 
-            width: Math.max(0, listView.width - (vbar.visible ? vbar.width : 0))
+            width: listView.width
             height: rowColumn.implicitHeight + Kirigami.Units.smallSpacing
 
             Rectangle {

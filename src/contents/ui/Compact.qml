@@ -173,8 +173,8 @@ Item {
                                                     && plasmoid.configuration.panelLyricsEnabled
                                                     && splayerLyrics.hasCurrentLyric
 
-            Layout.preferredWidth: horizontal && useFixedWidth && !fillAvailableSpace && !showPanelLyrics ? fxdWidth : -1
-            Layout.preferredHeight: !horizontal && useFixedWidth && !fillAvailableSpace && !showPanelLyrics ? fxdWidth : -1
+            Layout.preferredWidth: horizontal && useFixedWidth && !fillAvailableSpace ? fxdWidth : -1
+            Layout.preferredHeight: !horizontal && useFixedWidth && !fillAvailableSpace ? fxdWidth : -1
             Layout.fillHeight: horizontal || fillAvailableSpace
             Layout.fillWidth: !horizontal || fillAvailableSpace
             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
@@ -244,9 +244,16 @@ Item {
                     visible: songGrid.showPanelLyrics
                     anchors.centerIn: parent
                     rotation: songAndArtistText.rotation
-                    preferredWidth: plasmoid.configuration.panelLyricsWidth
-                    maxWidth: fillAvailableSpace ? songGrid.length : plasmoid.configuration.panelLyricsWidth
-                    fillAvailableSpace: compact.fillAvailableSpace
+                    maxWidth: {
+                        if (compact.fillAvailableSpace) {
+                            return songGrid.length;
+                        }
+                        if (songGrid.useFixedWidth) {
+                            return plasmoid.configuration.songTextFixedWidth;
+                        }
+                        return plasmoid.configuration.maxSongWidthInPanel;
+                    }
+                    useFixedWidth: songGrid.useFixedWidth && !compact.fillAvailableSpace
                     horizontal: compact.horizontal
                     availableHeight: compact.widgetThickness
                     textFont: baseFont

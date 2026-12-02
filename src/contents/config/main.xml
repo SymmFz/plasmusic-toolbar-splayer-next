@@ -202,9 +202,6 @@
         <entry name="panelLyricsEnabled" type="Bool">
             <default>true</default>
         </entry>
-        <entry name="panelLyricsWidth" type="Int">
-            <default>280</default>
-        </entry>
         <entry name="panelLyricsDoubleLine" type="Bool">
             <default>true</default>
         </entry>

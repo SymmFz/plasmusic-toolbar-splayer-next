@@ -52,7 +52,8 @@ Item {
 
     Layout.minimumWidth: effectiveMinWidth
     Layout.maximumWidth: maximumWidth
-    Layout.preferredWidth: effectiveMinWidth
+    // [SPlayer Lyrics] Drive popup width by maximumWidth so fullViewMaxWidth takes effect
+    Layout.preferredWidth: Math.max(effectiveMinWidth, maximumWidth)
     Layout.preferredHeight: column.implicitHeight
     Layout.minimumHeight: fullLyricsShown ? Math.max(0, column.implicitHeight - fullLyricsPreferredHeight + fullLyricsMinHeight) : column.implicitHeight
     Layout.maximumHeight: (fullLyricsShown && widget.formFactor === PlasmaCore.Types.Planar) ? Kirigami.Units.gridUnit * 60 : column.implicitHeight

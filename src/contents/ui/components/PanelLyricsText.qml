@@ -12,9 +12,8 @@ Item {
     property font textFont: Kirigami.Theme.defaultFont
     property color textColor: Kirigami.Theme.textColor
     property int textAlignment: Qt.AlignLeft
-    property int preferredWidth: 280
-    property int maxWidth: preferredWidth
-    property bool fillAvailableSpace: false
+    property int maxWidth: 200
+    property bool useFixedWidth: false
     property bool horizontal: true
     property bool playing: true
     property bool scrollingEnabled: true
@@ -38,7 +37,14 @@ Item {
         weight: Font.Normal
     }))
 
-    width: fillAvailableSpace ? Math.max(1, maxWidth) : Math.max(1, preferredWidth)
+    readonly property real _naturalWidth: Math.ceil(Math.max(
+        primaryLine.visible ? primaryLine.contentImplicitWidth : 0,
+        secondaryLine.visible ? secondaryLine.contentImplicitWidth : 0
+    ))
+
+    width: useFixedWidth
+        ? Math.max(1, maxWidth)
+        : Math.min(Math.max(1, maxWidth), Math.max(1, _naturalWidth))
     height: column.implicitHeight
     implicitWidth: width
     implicitHeight: column.implicitHeight
@@ -51,6 +57,7 @@ Item {
         property color lineColor: root.textColor
         property real lineOpacity: 1.0
 
+        readonly property real contentImplicitWidth: label.implicitWidth
         readonly property bool overflow: lineBox.width > 0 && label.implicitWidth > lineBox.width
         readonly property real overflowDistance: Math.max(0, label.implicitWidth - lineBox.width)
         readonly property bool shouldScroll: root.visible

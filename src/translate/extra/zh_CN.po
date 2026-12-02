@@ -59,12 +59,6 @@ msgstr "连接被拒绝或不可达"
 msgid "Show lyrics in panel:"
 msgstr "在面板中显示歌词："
 
-msgid "Panel lyrics width (px):"
-msgstr "面板歌词宽度 (px)："
-
-msgid "Fixed panel lyrics width prevents taskbar jitter when lyric line length changes."
-msgstr "固定面板歌词宽度可避免歌词长度变化时引起任务栏抖动。"
-
 msgid "Two-line display:"
 msgstr "双行显示："
 
