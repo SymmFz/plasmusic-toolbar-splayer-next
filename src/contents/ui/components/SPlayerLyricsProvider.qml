@@ -95,7 +95,7 @@ QtObject {
     }
 
     readonly property Timer _tickTimer: Timer {
-        interval: root._hasWordTimedLines ? 33 : 100
+        interval: root._hasWordTimedLines ? 16 : 100
         repeat: true
         running: root.active
                  && root._hasTimedLines

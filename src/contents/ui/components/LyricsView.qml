@@ -52,8 +52,9 @@ Item {
         id: scrollAnim
         target: listView
         property: "contentY"
-        duration: 300
-        easing.type: Easing.OutCubic
+        duration: 500
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
     }
 
     function _pauseAutoFollow() {
@@ -258,9 +259,13 @@ Item {
                     anchors.rightMargin: Kirigami.Units.mediumSpacing
                     spacing: 3
                     transformOrigin: Item.Center
-                    scale: rowItem.isActive ? 1.04 : 1.0
+                    scale: !root.hasTimedLines ? 1.0 : (rowItem.isActive ? 1.0 : 0.93)
                     Behavior on scale {
-                        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            duration: 420
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                        }
                     }
 
                     PlasmaComponents3.Label {
@@ -272,13 +277,14 @@ Item {
                         horizontalAlignment: (rowItem.lineObj && rowItem.lineObj.isDuet)
                             ? Text.AlignRight
                             : Text.AlignHCenter
-                        font.family: root.textFont.family
-                        font.pixelSize: rowItem.isActive ? root._primaryPx + 2 : root._primaryPx
-                        font.weight: rowItem.isActive ? Font.Bold : Font.Medium
+                        font: activeMetrics.font
                         color: rowItem.isActive ? root.activeColor : root.inactiveColor
-                        opacity: !root.hasTimedLines ? 0.90 : (rowItem.isActive ? 0.98 : 0.48)
+                        opacity: !root.hasTimedLines ? 0.90 : (rowItem.isActive ? 1.0 : 0.42)
                         Behavior on opacity {
-                            NumberAnimation { duration: 220 }
+                            NumberAnimation {
+                                duration: rowItem.isActive ? 220 : 380
+                                easing.type: Easing.OutCubic
+                            }
                         }
                     }
 
@@ -286,7 +292,7 @@ Item {
                         id: wordSweepColumn
                         Layout.fillWidth: true
                         visible: rowItem.useWordSweep
-                        spacing: 2
+                        spacing: 0
 
                         readonly property var wrappedRows: rowItem.useWordSweep
                             ? Logic.wrapWordsIntoRows(
@@ -320,7 +326,15 @@ Item {
                                         Item {
                                             anchors.fill: parent
                                             transform: Translate {
-                                                y: wordItem.progress > 0 ? (-2.2 * Math.sin(Math.min(1, wordItem.progress) * Math.PI * 0.5)) : 0
+                                                y: {
+                                                    var w = wordItem.modelData;
+                                                    if (!w || root.currentPositionMs <= w.startTime) {
+                                                        return 0;
+                                                    }
+                                                    var t = Math.min(1, (root.currentPositionMs - w.startTime) / Math.max(1000, w.endTime - w.startTime));
+                                                    var inv = 1 - t;
+                                                    return -1.2 * (1 - inv * inv * inv);
+                                                }
                                             }
 
                                             PlasmaComponents3.Label {
@@ -336,7 +350,7 @@ Item {
                                                 anchors.left: parent.left
                                                 anchors.top: parent.top
                                                 height: parent.height
-                                                width: Math.ceil(baseWord.implicitWidth * wordItem.progress)
+                                                width: baseWord.implicitWidth * wordItem.progress
                                                 clip: true
                                                 visible: width > 0
 
@@ -374,7 +388,10 @@ Item {
                         color: rowItem.isActive ? root.activeColor : root.inactiveColor
                         opacity: !root.hasTimedLines ? 0.72 : (rowItem.isActive ? 0.78 : 0.34)
                         Behavior on opacity {
-                            NumberAnimation { duration: 220 }
+                            NumberAnimation {
+                                duration: rowItem.isActive ? 220 : 380
+                                easing.type: Easing.OutCubic
+                            }
                         }
                     }
                 }
