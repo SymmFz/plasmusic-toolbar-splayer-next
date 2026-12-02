@@ -23,7 +23,7 @@ Item {
 
     signal seekRequested(int index)
 
-    readonly property bool _hasLines: Array.isArray(lines) && lines.length > 0
+    readonly property bool _hasLines: Boolean(lines && typeof lines.length === "number" && lines.length > 0)
     readonly property real _basePx: textFont.pixelSize > 0
         ? textFont.pixelSize
         : (textFont.pointSize > 0 ? textFont.pointSize * 1.33 : 13)
@@ -216,14 +216,23 @@ Item {
                 required property var modelData
                 required property int index
 
+                readonly property var lineObj: (root.lines
+                                                && typeof root.lines.length === "number"
+                                                && rowItem.index >= 0
+                                                && rowItem.index < root.lines.length)
+                                               ? root.lines[rowItem.index]
+                                               : rowItem.modelData
+                readonly property var lineWords: (rowItem.lineObj
+                                                  && rowItem.lineObj.words
+                                                  && typeof rowItem.lineObj.words.length === "number"
+                                                  && rowItem.lineObj.words.length > 0)
+                                                 ? rowItem.lineObj.words
+                                                 : []
                 readonly property bool isActive: root.hasTimedLines && index === root.currentIndex
                 readonly property bool canSeekRow: root.clickToSeek && root.hasTimedLines
                 readonly property bool useWordSweep: rowItem.isActive
-                                                     && rowItem.modelData !== null
-                                                     && rowItem.modelData !== undefined
-                                                     && Boolean(rowItem.modelData.wordTimed)
-                                                     && Array.isArray(rowItem.modelData.words)
-                                                     && rowItem.modelData.words.length > 0
+                                                     && Boolean(rowItem.lineObj && rowItem.lineObj.wordTimed)
+                                                     && rowItem.lineWords.length > 0
 
                 width: listView.width
                 height: rowColumn.implicitHeight + 10
@@ -248,14 +257,19 @@ Item {
                     anchors.leftMargin: Kirigami.Units.mediumSpacing
                     anchors.rightMargin: Kirigami.Units.mediumSpacing
                     spacing: 3
+                    transformOrigin: Item.Center
+                    scale: rowItem.isActive ? 1.04 : 1.0
+                    Behavior on scale {
+                        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                    }
 
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
                         visible: !rowItem.useWordSweep
-                        text: rowItem.modelData ? rowItem.modelData.text : ""
+                        text: rowItem.lineObj ? rowItem.lineObj.text : ""
                         textFormat: Text.PlainText
                         wrapMode: Text.WordWrap
-                        horizontalAlignment: (rowItem.modelData && rowItem.modelData.isDuet)
+                        horizontalAlignment: (rowItem.lineObj && rowItem.lineObj.isDuet)
                             ? Text.AlignRight
                             : Text.AlignHCenter
                         font.family: root.textFont.family
@@ -276,7 +290,7 @@ Item {
 
                         readonly property var wrappedRows: rowItem.useWordSweep
                             ? Logic.wrapWordsIntoRows(
-                                rowItem.modelData.words,
+                                rowItem.lineWords,
                                 Math.max(40, rowColumn.width - 4),
                                 function (txt) { return activeMetrics.advanceWidth(txt); }
                               )
@@ -288,8 +302,8 @@ Item {
                             Row {
                                 id: visualRow
                                 required property var modelData
-                                anchors.horizontalCenter: (rowItem.modelData && rowItem.modelData.isDuet) ? undefined : parent.horizontalCenter
-                                anchors.right: (rowItem.modelData && rowItem.modelData.isDuet) ? parent.right : undefined
+                                anchors.horizontalCenter: (rowItem.lineObj && rowItem.lineObj.isDuet) ? undefined : parent.horizontalCenter
+                                anchors.right: (rowItem.lineObj && rowItem.lineObj.isDuet) ? parent.right : undefined
                                 spacing: 0
 
                                 Repeater {
@@ -305,7 +319,9 @@ Item {
 
                                         Item {
                                             anchors.fill: parent
-                                            y: wordItem.progress > 0 ? (-1.5 * wordItem.progress) : 0
+                                            transform: Translate {
+                                                y: wordItem.progress > 0 ? (-2.2 * Math.sin(Math.min(1, wordItem.progress) * Math.PI * 0.5)) : 0
+                                            }
 
                                             PlasmaComponents3.Label {
                                                 id: baseWord
@@ -313,7 +329,7 @@ Item {
                                                 textFormat: Text.PlainText
                                                 font: activeMetrics.font
                                                 color: root.inactiveColor
-                                                opacity: 0.42
+                                                opacity: 0.32
                                             }
 
                                             Item {
@@ -329,7 +345,7 @@ Item {
                                                     textFormat: Text.PlainText
                                                     font: activeMetrics.font
                                                     color: root.activeColor
-                                                    opacity: 0.98
+                                                    opacity: 1.0
                                                 }
                                             }
                                         }
@@ -342,15 +358,15 @@ Item {
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
                         visible: root.showTranslation
-                                 && rowItem.modelData !== null
-                                 && rowItem.modelData !== undefined
-                                 && Boolean(rowItem.modelData.translatedLyric)
-                        text: rowItem.modelData && rowItem.modelData.translatedLyric
-                            ? rowItem.modelData.translatedLyric
+                                 && rowItem.lineObj !== null
+                                 && rowItem.lineObj !== undefined
+                                 && Boolean(rowItem.lineObj.translatedLyric)
+                        text: rowItem.lineObj && rowItem.lineObj.translatedLyric
+                            ? rowItem.lineObj.translatedLyric
                             : ""
                         textFormat: Text.PlainText
                         wrapMode: Text.WordWrap
-                        horizontalAlignment: (rowItem.modelData && rowItem.modelData.isDuet)
+                        horizontalAlignment: (rowItem.lineObj && rowItem.lineObj.isDuet)
                             ? Text.AlignRight
                             : Text.AlignHCenter
                         font.family: root.textFont.family

@@ -185,12 +185,16 @@ function normalizeLines(rawLines, source) {
     };
 }
 
+function isListLike(v) {
+    return Boolean(v && typeof v === "object" && typeof v.length === "number");
+}
+
 function wrapWordsIntoRows(words, maxWidth, measureWidth) {
-    if (!Array.isArray(words) || words.length === 0) {
+    if (!isListLike(words) || words.length === 0) {
         return [];
     }
     if (!Number.isFinite(maxWidth) || maxWidth <= 0 || typeof measureWidth !== "function") {
-        return [words];
+        return [Array.prototype.slice.call(words)];
     }
 
     var rows = [];

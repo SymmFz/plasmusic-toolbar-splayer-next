@@ -129,6 +129,22 @@ test("wrapWordsIntoRows wraps cleanly and trims boundary spaces", () => {
     assert.equal(wrapped.length, 2);
     assert.equal(wrapped[0].map((w) => w.word).join(""), "One Two");
     assert.equal(wrapped[1].map((w) => w.word).join(""), "Three");
+
+    // Simulate Qt 6 QVariantList / array-like non-Array object
+    const variantListLike = {
+        0: { word: "Alpha", startTime: 0, endTime: 400 },
+        1: { word: " ", startTime: 400, endTime: 400 },
+        2: { word: "Beta", startTime: 400, endTime: 900 },
+        length: 3,
+    };
+    const fromVariant = Logic.wrapWordsIntoRows(variantListLike, 80, measure);
+    assert.equal(fromVariant.length, 2);
+    assert.equal(fromVariant[0].map((w) => w.word).join(""), "Alpha");
+    assert.equal(fromVariant[1].map((w) => w.word).join(""), "Beta");
+
+    const fromVariantUnwrapped = Logic.wrapWordsIntoRows(variantListLike, 0, null);
+    assert.equal(Array.isArray(fromVariantUnwrapped[0]), true);
+    assert.equal(fromVariantUnwrapped[0].length, 3);
 });
 
 test("normalizeLines sorts out-of-order lines stably and detects untimed lyrics", () => {

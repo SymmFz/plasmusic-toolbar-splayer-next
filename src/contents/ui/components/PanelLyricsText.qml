@@ -62,7 +62,7 @@ Item {
         property color lineColor: root.textColor
         property real lineOpacity: 1.0
 
-        readonly property bool hasWords: Array.isArray(words) && words.length > 0
+        readonly property bool hasWords: Boolean(words && typeof words.length === "number" && words.length > 0)
         readonly property real contentImplicitWidth: label.implicitWidth
         readonly property bool overflow: lineBox.width > 0 && label.implicitWidth > lineBox.width
         readonly property real overflowDistance: Math.max(0, label.implicitWidth - lineBox.width)
